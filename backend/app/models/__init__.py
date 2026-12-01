@@ -48,10 +48,29 @@ class DetectionEvent(Base):
     max_confidence: Mapped[float] = mapped_column(Float)
     frame_streak: Mapped[int] = mapped_column(Integer)
     snapshot_path: Mapped[str | None] = mapped_column(Text)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     detected_at: Mapped[datetime] = _now()
+    camera: Mapped["Camera"] = relationship(lazy="selectin")
     boxes: Mapped[list["DetectionBox"]] = relationship(
         cascade="all, delete-orphan", lazy="selectin"
     )
+    notifications: Mapped[list["NotificationLog"]] = relationship(
+        cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    @property
+    def camera_name(self) -> str | None:
+        return self.camera.name if self.camera else None
+
+    @property
+    def camera_location(self) -> str | None:
+        return self.camera.location if self.camera else None
+
+    @property
+    def acknowledged(self) -> bool:
+        return self.acknowledged_at is not None or any(
+            n.status == "acknowledged" for n in self.notifications
+        )
 
 
 class DetectionBox(Base):

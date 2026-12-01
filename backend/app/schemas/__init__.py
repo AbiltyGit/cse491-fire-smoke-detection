@@ -52,13 +52,51 @@ class EventCreate(BaseModel):
     boxes: list[BoxIn] = Field(min_length=1)
 
 
+class UserCreate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=120)
+    email: str = Field(
+        min_length=3,
+        max_length=255,
+        pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$",
+    )
+    role: Literal["operator", "admin"] = "operator"
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    full_name: str
+    email: str
+    role: str
+    created_at: datetime
+
+
+class DeviceRegisterIn(BaseModel):
+    fcm_token: str = Field(min_length=1)
+    platform: Literal["android", "ios"]
+    user_id: uuid.UUID | None = None
+
+
+class DeviceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    user_id: uuid.UUID
+    fcm_token: str
+    platform: str
+    registered_at: datetime
+
+
 class EventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     camera_id: uuid.UUID
+    camera_name: str | None = None
+    camera_location: str | None = None
     event_type: str
     max_confidence: float
     frame_streak: int
     snapshot_path: str | None
+    acknowledged: bool = False
+    acknowledged_at: datetime | None = None
     detected_at: datetime
     boxes: list[BoxOut]

@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS detection_events (
     max_confidence DOUBLE PRECISION NOT NULL,
     frame_streak INTEGER NOT NULL,
     snapshot_path TEXT,
+    acknowledged_at TIMESTAMPTZ,
     detected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_events_camera_time ON detection_events (camera_id, detected_at DESC);

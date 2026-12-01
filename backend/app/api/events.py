@@ -1,11 +1,12 @@
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.models import Camera, DetectionBox, DetectionEvent
+from app.models import Camera, DetectionBox, DetectionEvent, NotificationLog
 from app.schemas import EventCreate, EventOut
 
 router = APIRouter(prefix="/events", tags=["events"])
@@ -51,4 +52,30 @@ def get_event(event_id: uuid.UUID, db: Session = Depends(get_db)):
     event = db.get(DetectionEvent, event_id)
     if event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
+    return event
+
+
+@router.post("/{event_id}/acknowledge", response_model=EventOut)
+def acknowledge_event(event_id: uuid.UUID, db: Session = Depends(get_db)):
+    """Mark a detection event and its notification logs as acknowledged."""
+    event = db.get(DetectionEvent, event_id)
+    if event is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
+
+    now = datetime.now(timezone.utc)
+    if event.acknowledged_at is None:
+        event.acknowledged_at = now
+
+    logs = db.scalars(
+        select(NotificationLog).where(
+            NotificationLog.event_id == event.id,
+            NotificationLog.status != "acknowledged",
+        )
+    ).all()
+    for log in logs:
+        log.status = "acknowledged"
+        log.acknowledged_at = now
+
+    db.commit()
+    db.refresh(event)
     return event
