@@ -100,3 +100,67 @@ class EventOut(BaseModel):
     acknowledged_at: datetime | None = None
     detected_at: datetime
     boxes: list[BoxOut]
+
+
+class DemoRunRequest(BaseModel):
+    camera_id: uuid.UUID
+    window_size: int = Field(4, ge=1, le=10)
+    cooldown_seconds: float = Field(30.0, ge=0.0, le=3600.0)
+
+
+class VideoProcessRequest(BaseModel):
+    camera_id: uuid.UUID
+    source_url: str | None = None
+    max_frames: int = Field(120, ge=1, le=3000)
+    sample_every_n: int = Field(1, ge=1, le=60)
+    window_size: int = Field(4, ge=1, le=10)
+    cooldown_seconds: float = Field(30.0, ge=0.0, le=3600.0)
+
+
+class StreamStartRequest(BaseModel):
+    source_url: str | None = None
+    window_size: int | None = Field(None, ge=1, le=10)
+    cooldown_seconds: float | None = Field(None, ge=0.0, le=3600.0)
+
+
+class FrameTraceItem(BaseModel):
+    frame_index: int
+    scenario_label: str
+    detected_classes: list[str]
+    max_confidence: float
+    streak: int
+    confirmed: bool
+    suppressed_by_cooldown: bool
+    event_id: uuid.UUID | None = None
+
+
+class PipelineRunSummary(BaseModel):
+    camera_id: uuid.UUID
+    detector_mode: str
+    window_size: int
+    cooldown_seconds: float
+    frames_processed: int
+    confounder_bursts_suppressed: int
+    cooldown_suppressed_frames: int
+    confirmed_events: list[EventOut]
+    trace: list[FrameTraceItem]
+
+
+class StreamStatusItem(BaseModel):
+    camera_id: uuid.UUID
+    source_url: str
+    running: bool
+    started_at: datetime
+    frames_processed: int
+    events_confirmed: int
+    last_error: str | None = None
+
+
+class PipelineStatusOut(BaseModel):
+    detector_mode: str
+    weights_path: str
+    weights_available: bool
+    temporal_window_size: int
+    alert_cooldown_seconds: float
+    snapshots_dir: str
+    active_streams: list[StreamStatusItem]

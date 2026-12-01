@@ -1,19 +1,24 @@
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.api import cameras, devices, events, users
+from app.api import cameras, devices, events, pipeline, users
+from app.core.config import settings
 from app.core.database import engine
+from app.services.video_pipeline import stream_manager
 
 logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Apply idempotent schema upgrades for existing database volumes on startup."""
+    """Prepare snapshot storage, apply idempotent schema checks, and clean up workers."""
+    Path(settings.snapshots_dir).mkdir(parents=True, exist_ok=True)
     try:
         with engine.begin() as conn:
             conn.execute(
@@ -25,12 +30,13 @@ async def lifespan(_app: FastAPI):
     except Exception as exc:
         logger.warning("Startup schema check skipped or failed: %s", exc)
     yield
+    stream_manager.stop_all()
 
 
 app = FastAPI(
     title="CSE 491 Fire & Smoke Detection API",
-    version="0.3.0",
-    description="Backend service for camera management, detection logging, and FCM alert dispatch.",
+    version="0.4.0",
+    description="Backend service for camera management, video pipeline, detection logging, and FCM alert dispatch.",
     lifespan=lifespan,
 )
 app.add_middleware(
@@ -39,10 +45,13 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+Path(settings.snapshots_dir).mkdir(parents=True, exist_ok=True)
+app.mount("/snapshots", StaticFiles(directory=settings.snapshots_dir, check_dir=False), name="snapshots")
 app.include_router(cameras.router)
 app.include_router(events.router)
 app.include_router(users.router)
 app.include_router(devices.router)
+app.include_router(pipeline.router)
 
 
 @app.get("/health", tags=["system"])
