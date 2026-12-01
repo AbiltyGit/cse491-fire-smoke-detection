@@ -18,6 +18,7 @@ from app.services.detector_adapter import (
     build_demo_sequence,
     get_default_detector,
 )
+from app.services.fcm_service import dispatch_event_notifications
 from app.services.snapshot import annotate_and_save_snapshot
 from app.services.temporal_filter import TemporalVerificationFilter
 
@@ -62,6 +63,7 @@ def persist_confirmed_event(
     db.add(event)
     db.commit()
     db.refresh(event)
+    dispatch_event_notifications(db, event)
     return event
 
 

@@ -164,3 +164,33 @@ class PipelineStatusOut(BaseModel):
     alert_cooldown_seconds: float
     snapshots_dir: str
     active_streams: list[StreamStatusItem]
+
+
+class NotificationLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    event_id: uuid.UUID
+    device_id: uuid.UUID
+    platform: str | None = None
+    fcm_message_id: str | None
+    status: str
+    latency_ms: float | None = None
+    is_dry_run: bool = False
+    sent_at: datetime
+    acknowledged_at: datetime | None = None
+
+
+class FcmStatusOut(BaseModel):
+    mode: Literal["live_fcm", "dry_run"]
+    credentials_path: str
+    credentials_present: bool
+    registered_devices: int
+    android_channel_id: str
+
+
+class NotificationDispatchOut(BaseModel):
+    event_id: uuid.UUID
+    mode: Literal["live_fcm", "dry_run"]
+    dispatched_count: int
+    payload_preview: dict
+    logs: list[NotificationLogOut]

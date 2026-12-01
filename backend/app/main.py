@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.api import cameras, devices, events, pipeline, users
+from app.api import cameras, devices, events, notifications, pipeline, users
 from app.core.config import settings
 from app.core.database import engine
 from app.services.video_pipeline import stream_manager
@@ -27,6 +27,12 @@ async def lifespan(_app: FastAPI):
                     "ADD COLUMN IF NOT EXISTS acknowledged_at TIMESTAMPTZ"
                 )
             )
+            conn.execute(
+                text(
+                    "ALTER TABLE notification_logs "
+                    "ADD COLUMN IF NOT EXISTS latency_ms DOUBLE PRECISION"
+                )
+            )
     except Exception as exc:
         logger.warning("Startup schema check skipped or failed: %s", exc)
     yield
@@ -35,7 +41,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="CSE 491 Fire & Smoke Detection API",
-    version="0.4.0",
+    version="0.5.0",
     description="Backend service for camera management, video pipeline, detection logging, and FCM alert dispatch.",
     lifespan=lifespan,
 )
@@ -52,6 +58,7 @@ app.include_router(events.router)
 app.include_router(users.router)
 app.include_router(devices.router)
 app.include_router(pipeline.router)
+app.include_router(notifications.router)
 
 
 @app.get("/health", tags=["system"])

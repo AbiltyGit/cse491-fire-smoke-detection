@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS notification_logs (
     device_id UUID NOT NULL REFERENCES user_devices(id) ON DELETE CASCADE,
     fcm_message_id TEXT,
     status VARCHAR(30) NOT NULL DEFAULT 'sent' CHECK (status IN ('sent', 'delivered', 'failed', 'acknowledged')),
+    latency_ms DOUBLE PRECISION,
     sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     acknowledged_at TIMESTAMPTZ
 );

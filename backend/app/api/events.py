@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models import Camera, DetectionBox, DetectionEvent, NotificationLog
 from app.schemas import EventCreate, EventOut
+from app.services.fcm_service import dispatch_event_notifications
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -28,6 +29,7 @@ def create_event(body: EventCreate, db: Session = Depends(get_db)):
     db.add(event)
     db.commit()
     db.refresh(event)
+    dispatch_event_notifications(db, event)
     return event
 
 

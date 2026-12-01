@@ -92,5 +92,15 @@ class NotificationLog(Base):
     device_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user_devices.id", ondelete="CASCADE"))
     fcm_message_id: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(30), default="sent")
+    latency_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     sent_at: Mapped[datetime] = _now()
     acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    device: Mapped["UserDevice"] = relationship(lazy="selectin")
+
+    @property
+    def platform(self) -> str | None:
+        return self.device.platform if self.device else None
+
+    @property
+    def is_dry_run(self) -> bool:
+        return bool(self.fcm_message_id and self.fcm_message_id.startswith("dry-run-"))
