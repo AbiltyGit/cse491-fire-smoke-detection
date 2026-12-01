@@ -71,11 +71,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Icon(Icons.notifications_active, color: fcmColor),
                     const SizedBox(width: 10),
-                    Text(
-                      'Firebase Cloud Messaging (FCM)',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                    Expanded(
+                      child: Text(
+                        'Firebase Cloud Messaging (FCM)',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -164,11 +166,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(width: 12),
                     if (_apiHealthy != null)
-                      Text(
-                        _apiHealthy! ? 'Connected' : 'Unreachable (Demo Mode)',
-                        style: TextStyle(
-                          color: _apiHealthy! ? Colors.green : Colors.orange,
-                          fontWeight: FontWeight.w600,
+                      Expanded(
+                        child: Text(
+                          _apiHealthy! ? 'Connected' : 'Unreachable (Demo Mode)',
+                          style: TextStyle(
+                            color: _apiHealthy! ? Colors.green : Colors.orange,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                   ],
