@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import '../models/camera.dart';
@@ -12,7 +13,11 @@ class ApiService {
   String baseUrl;
   bool usingDemoData = false;
 
-  ApiService({this.baseUrl = 'http://10.0.2.2:8000'});
+  /// Android emulator reaches the host machine via 10.0.2.2; web/desktop use localhost.
+  static String get defaultBaseUrl =>
+      kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
+
+  ApiService({String? baseUrl}) : baseUrl = baseUrl ?? defaultBaseUrl;
 
   Future<bool> checkHealth() async {
     try {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -27,20 +29,41 @@ class _AlertsScreenState extends State<AlertsScreen> {
   bool _loading = true;
   List<DetectionEvent> _events = [];
 
+  Timer? _refreshTimer;
+
   @override
   void initState() {
     super.initState();
     _loadEvents();
+    // Live updates: silently poll the backend every 10 seconds.
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _loadEvents(silent: true),
+    );
   }
 
-  Future<void> _loadEvents() async {
-    setState(() => _loading = true);
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadEvents({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
     final events = await widget.apiService.fetchEvents(
       eventType: _selectedFilter == 'all' ? null : _selectedFilter,
     );
     if (!mounted) return;
     setState(() {
-      _events = events;
+      // Preserve locally acknowledged state when polling returns stale data.
+      final acked = {
+        for (final e in _events)
+          if (e.acknowledged) e.id,
+      };
+      _events = [
+        for (final e in events)
+          acked.contains(e.id) ? e.copyWith(acknowledged: true) : e,
+      ];
       _loading = false;
     });
   }
