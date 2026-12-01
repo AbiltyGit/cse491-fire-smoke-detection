@@ -27,6 +27,8 @@ services:
       - "8000:8000"
     volumes:
       - snapshots_data:/app/snapshots
+      - ./vision/weights:/app/weights:ro
+      - ./backend/secrets:/app/secrets:ro
     depends_on:
       db:
         condition: service_healthy
