@@ -56,7 +56,7 @@ Kullanıcı bildirime tıkladığında `FcmService.onAlertTapped` stream'i `even
 
 1. [Firebase Console](https://console.firebase.google.com/) üzerinde `pyroguard-cse491` projesini oluştur.
 2. **Android uygulaması ekle:**
-   - Package name: `com.akdeniz.pyroguard`
+   - Package name: `com.akdeniz.pyroguard_mobile`
    - İndirilen `google-services.json` dosyasını `mobile/android/app/google-services.json` konumuna koy (`.gitignore` içinde tut).
    - `AndroidManifest.xml` içine `POST_NOTIFICATIONS` izni ekle (Android 13+).
 3. **iOS uygulaması ekle (opsiyonel / macOS üzerinde):**

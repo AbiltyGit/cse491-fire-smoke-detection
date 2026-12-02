@@ -52,8 +52,8 @@ class _CamerasScreenState extends State<CamerasScreen> {
               contentPadding: const EdgeInsets.all(14),
               leading: CircleAvatar(
                 backgroundColor: cam.isActive
-                    ? Colors.green.withOpacity(0.15)
-                    : Colors.grey.withOpacity(0.2),
+                    ? Colors.green.withValues(alpha: 0.15)
+                    : Colors.grey.withValues(alpha: 0.2),
                 child: Icon(
                   cam.isActive ? Icons.videocam : Icons.videocam_off,
                   color: cam.isActive ? Colors.green : Colors.grey,
@@ -82,8 +82,8 @@ class _CamerasScreenState extends State<CamerasScreen> {
               trailing: Chip(
                 label: Text(cam.isActive ? 'ONLINE' : 'PAUSED'),
                 backgroundColor: cam.isActive
-                    ? Colors.green.withOpacity(0.15)
-                    : Colors.grey.withOpacity(0.15),
+                    ? Colors.green.withValues(alpha: 0.15)
+                    : Colors.grey.withValues(alpha: 0.15),
                 labelStyle: TextStyle(
                   color: cam.isActive ? Colors.green.shade700 : Colors.grey,
                   fontSize: 11,

@@ -83,7 +83,12 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const Icon(Icons.local_fire_department, color: Colors.deepOrange),
             const SizedBox(width: 8),
-            Text(titles[_selectedIndex]),
+            Expanded(
+              child: Text(
+                titles[_selectedIndex],
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
