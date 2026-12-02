@@ -66,16 +66,31 @@ class YoloDetectorAdapter:
 
     mode = "yolo"
 
-    def __init__(self, weights_path: str) -> None:
+    def __init__(
+        self,
+        weights_path: str,
+        imgsz: int = 512,
+        iou_threshold: float = 0.45,
+    ) -> None:
         from ultralytics import YOLO  # Lazy import so backend runs without ultralytics
 
         self._model = YOLO(weights_path)
+        self._imgsz = imgsz
+        self._iou_threshold = iou_threshold
 
     def predict(self, frame: np.ndarray, conf_threshold: float = 0.45) -> list[DetectedBox]:
         height, width = frame.shape[:2]
-        results = self._model.predict(source=frame, conf=conf_threshold, verbose=False)
+        results = self._model.predict(
+            source=frame,
+            conf=conf_threshold,
+            iou=self._iou_threshold,
+            imgsz=self._imgsz,
+            verbose=False,
+        )
         boxes: list[DetectedBox] = []
         for res in results:
+            if res.boxes is None:
+                continue
             names = res.names or {}
             for box in res.boxes:
                 raw_label = str(names.get(int(box.cls[0]), "")).strip().lower()
@@ -137,11 +152,15 @@ class HeuristicFireSmokeDetector:
         return [b for b in candidates if b.confidence >= conf_threshold]
 
 
-def get_default_detector(weights_path: str | None = None) -> DetectorAdapter:
+def get_default_detector(
+    weights_path: str | None = None,
+    imgsz: int = 512,
+    iou_threshold: float = 0.45,
+) -> DetectorAdapter:
     """Return YOLO adapter when weights and ultralytics are available, else OpenCV heuristic."""
     if weights_path and Path(weights_path).is_file():
         try:
-            return YoloDetectorAdapter(weights_path)
+            return YoloDetectorAdapter(weights_path, imgsz=imgsz, iou_threshold=iou_threshold)
         except ImportError:
             pass
     return HeuristicFireSmokeDetector()

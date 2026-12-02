@@ -1,8 +1,12 @@
+import base64
+import binascii
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlsplit
 import uuid
 
 import cv2
+from fastapi import Request
 import numpy as np
 
 from app.services.detector_adapter import DetectedBox
@@ -11,6 +15,61 @@ _CLASS_COLORS_BGR = {
     "flame": (40, 75, 255),   # Red-orange
     "smoke": (0, 185, 255),   # Amber
 }
+
+
+def _write_jpeg_snapshot(
+    image: np.ndarray,
+    snapshots_dir: str,
+    public_base_url: str,
+    timestamp: datetime | None = None,
+) -> tuple[str, str]:
+    """Encode a BGR image as JPEG, persist to snapshots_dir, and return (path, public_url)."""
+    now = timestamp or datetime.now(timezone.utc)
+    out_dir = Path(snapshots_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{now.strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}.jpg"
+    file_path = out_dir / filename
+    ok, encoded = cv2.imencode(".jpg", image, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
+    if not ok:
+        raise RuntimeError("Failed to encode snapshot as JPEG")
+    file_path.write_bytes(encoded.tobytes())
+    public_url = f"{public_base_url.rstrip('/')}/snapshots/{filename}"
+    return str(file_path), public_url
+
+
+def resolve_snapshot_url(snapshot_path: str | None, request: Request) -> str | None:
+    """Rewrite localhost or relative /snapshots URLs to match the caller's request host."""
+    if snapshot_path is None:
+        return None
+    base = str(request.base_url).rstrip("/")
+    if snapshot_path.startswith("/snapshots/"):
+        return f"{base}{snapshot_path}"
+    parsed = urlsplit(snapshot_path)
+    if parsed.path.startswith("/snapshots/") and parsed.hostname in {"localhost", "127.0.0.1"}:
+        return f"{base}{parsed.path}"
+    return snapshot_path
+
+
+def save_base64_snapshot(
+    snapshot_base64: str,
+    snapshots_dir: str,
+    public_base_url: str,
+) -> tuple[str, str]:
+    """Decode a base64 image payload, validate via OpenCV, and store as a JPEG snapshot."""
+    payload = snapshot_base64.strip()
+    if "," in payload and payload.lower().startswith("data:"):
+        payload = payload.split(",", 1)[1]
+    try:
+        raw = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("Invalid base64 image payload") from exc
+
+    arr = np.frombuffer(raw, dtype=np.uint8)
+    image = cv2.imdecode(arr, cv2.IMREAD_COLOR) if arr.size > 0 else None
+    if image is None:
+        raise ValueError("Invalid base64 image payload")
+
+    return _write_jpeg_snapshot(image, snapshots_dir, public_base_url)
 
 
 def annotate_and_save_snapshot(
@@ -62,14 +121,4 @@ def annotate_and_save_snapshot(
         cv2.LINE_AA,
     )
 
-    out_dir = Path(snapshots_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"{now.strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}.jpg"
-    file_path = out_dir / filename
-    ok, encoded = cv2.imencode(".jpg", annotated, [int(cv2.IMWRITE_JPEG_QUALITY), 90])
-    if not ok:
-        raise RuntimeError("Failed to encode annotated snapshot as JPEG")
-    file_path.write_bytes(encoded.tobytes())
-
-    public_url = f"{public_base_url.rstrip('/')}/snapshots/{filename}"
-    return str(file_path), public_url
+    return _write_jpeg_snapshot(annotated, snapshots_dir, public_base_url, timestamp=now)

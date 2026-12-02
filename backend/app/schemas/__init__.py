@@ -49,6 +49,7 @@ class EventCreate(BaseModel):
     camera_id: uuid.UUID
     frame_streak: int = Field(ge=1)
     snapshot_path: str | None = None
+    snapshot_base64: str | None = None
     boxes: list[BoxIn] = Field(min_length=1)
 
 
@@ -194,3 +195,9 @@ class NotificationDispatchOut(BaseModel):
     dispatched_count: int
     payload_preview: dict
     logs: list[NotificationLogOut]
+
+
+class SampleVideoOut(BaseModel):
+    filename: str
+    container_path: str
+    size_bytes: int
