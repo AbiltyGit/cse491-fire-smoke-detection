@@ -174,7 +174,11 @@ def process_video_source(
             f"Unable to open video source: {source_url}",
         )
 
-    detector = get_default_detector(settings.yolo_weights_path)
+    detector = get_default_detector(
+        settings.yolo_weights_path,
+        imgsz=settings.yolo_imgsz,
+        iou_threshold=settings.yolo_iou_threshold,
+    )
     temporal_filter = TemporalVerificationFilter(
         window_size=window_size,
         cooldown_seconds=cooldown_seconds,
@@ -293,7 +297,11 @@ class StreamManager:
         cooldown_seconds: float,
         stop_event: threading.Event,
     ) -> None:
-        detector = get_default_detector(settings.yolo_weights_path)
+        detector = get_default_detector(
+        settings.yolo_weights_path,
+        imgsz=settings.yolo_imgsz,
+        iou_threshold=settings.yolo_iou_threshold,
+    )
         temporal_filter = TemporalVerificationFilter(
             window_size=window_size,
             cooldown_seconds=cooldown_seconds,

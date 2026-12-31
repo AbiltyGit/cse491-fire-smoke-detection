@@ -28,6 +28,7 @@ services:
     volumes:
       - snapshots_data:/app/snapshots
       - ./vision/weights:/app/weights:ro
+      - ./vision/samples:/app/samples:ro
       - ./backend/secrets:/app/secrets:ro
     depends_on:
       db:
